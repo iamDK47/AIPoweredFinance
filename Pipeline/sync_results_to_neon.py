@@ -28,6 +28,8 @@ TABLES = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true", help="Roll back row updates after validation")
+    parser.add_argument("--remove-q1-2026", action="store_true",
+                        help="Remove January–March and Q1 2026 metrics from the target")
     args = parser.parse_args()
     url = os.getenv("NEON_DATABASE_URL")
     if not url:
@@ -51,6 +53,11 @@ def main():
                     SELECT {names} FROM {stage} WHERE true
                     ON CONFLICT ({key_names}) DO UPDATE SET {updates}""")
                 print(f"Prepared {dst.rowcount:,} rows for {table}")
+            if args.remove_q1_2026:
+                for table in TABLES:
+                    dst.execute(f"DELETE FROM public.{table} WHERE period = ANY(%s)",
+                                (["2026-01", "2026-02", "2026-03", "2026-Q1"],))
+                    print(f"Removed {dst.rowcount:,} Q1 rows from {table}")
         if args.dry_run:
             target.rollback()
             print("Dry run complete. Row updates rolled back.")

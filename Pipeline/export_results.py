@@ -36,5 +36,5 @@ def export(path):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "crypto_results_2026.sql.gz")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "crypto_results_latest_2026.sql.gz")
     export(parser.parse_args().output)
