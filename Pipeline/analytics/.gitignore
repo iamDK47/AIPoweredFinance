@@ -1,0 +1,6 @@
+__pycache__/
+*.log
+*.csv
+*.sql
+*.sql.gz
+backfill_failures_*.txt
