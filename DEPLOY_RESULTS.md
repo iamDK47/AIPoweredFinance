@@ -5,12 +5,12 @@ results database. It includes October–December 2026 only.
 The December and Q4 results end at 2026-12-23 19:00 UTC (exclusive).
 
 1. Create an empty Neon PostgreSQL database and import
-   `Pipeline/crypto_results_latest_2026.sql.gz` from the local workspace. Decompress it
+   `Pipeline/analytics/crypto_results_latest_2026.sql.gz` from the local workspace. Decompress it
    and import it with PostgreSQL's `psql` using `ON_ERROR_STOP=1`. The export
    is excluded from the deployment branch.
    For an existing Neon database, set `NEON_DATABASE_URL` in the local
    workspace's `.env` and run
-   `Pipeline/venv/Scripts/python.exe Pipeline/sync_results_to_neon.py` from
+   `Pipeline/venv/Scripts/python.exe Pipeline/analytics/sync_results_to_neon.py` from
    the project root. This upserts the two analytics tables and leaves candle
    data and unrelated tables untouched. Add `--remove-q1-2026` to remove
    January–March and Q1 2026 metrics from the target as well.
@@ -21,7 +21,7 @@ The December and Q4 results end at 2026-12-23 19:00 UTC (exclusive).
    HTTPS service URL. Redeploy the frontend after changing this variable.
 4. Open the Vercel site's `/charts` page and verify the period and asset
    selectors, metrics, and correlation heatmap. Check Render's `/health`
-   endpoint and `/results/dashboard?period=2026-Q1`.
+   endpoint and `/results/dashboard?period=2026-Q4`.
 
 Keep the Neon connection string in Render's server environment only. The
 legacy candle endpoints require separate DB settings if you intend to use them.

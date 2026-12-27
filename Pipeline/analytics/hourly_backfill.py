@@ -1,6 +1,6 @@
 """Backfill Binance spot hourly candles and publish compact analytics.
 
-Run with Pipeline/venv/Scripts/python.exe Pipeline/hourly_backfill.py.
+Run with Pipeline/venv/Scripts/python.exe Pipeline/analytics/hourly_backfill.py.
 Source: distinct tickers in Crypto_Analytics.public.global_crypto_data.
 All timestamps are UTC. No existing candle tables are modified.
 """
@@ -20,7 +20,7 @@ from psycopg2.extras import execute_values
 import requests
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / '.env')
 SOURCE = 'Crypto_Analytics'
 RESULTS = 'Crypto_Analytics_Results'
@@ -260,7 +260,7 @@ def main():
             failed = fetch_all(source, tickers, stamp(dates[0]), stamp(dates[3]))
             if failed:
                 LOG.warning('Incomplete symbols: %s', failed)
-                (ROOT / 'Pipeline' / f'backfill_failures_{year}.txt').write_text(
+                (Path(__file__).resolve().parent / f'backfill_failures_{year}.txt').write_text(
                     '\n'.join(f'{ticker}: {reason}' for ticker, reason in failed), encoding='utf-8')
         ensure_results_db()
         target = connect(RESULTS)

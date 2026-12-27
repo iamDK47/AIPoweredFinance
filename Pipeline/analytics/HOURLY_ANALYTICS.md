@@ -19,8 +19,8 @@ The local compressed export is `crypto_results_latest_2026.sql.gz`.
 Decompress and import it into an empty Neon database from the project root.
 
 ```powershell
-python -c "import gzip,shutil; a=gzip.open('Pipeline/crypto_results_latest_2026.sql.gz','rb'); b=open('Pipeline/crypto_results_latest_2026.sql','wb'); shutil.copyfileobj(a,b); b.close(); a.close()"
-psql "$env:NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f Pipeline/crypto_results_latest_2026.sql
+python -c "import gzip,shutil; a=gzip.open('Pipeline/analytics/crypto_results_latest_2026.sql.gz','rb'); b=open('Pipeline/analytics/crypto_results_latest_2026.sql','wb'); shutil.copyfileobj(a,b); b.close(); a.close()"
+psql "$env:NEON_DATABASE_URL" -v ON_ERROR_STOP=1 -f Pipeline/analytics/crypto_results_latest_2026.sql
 ```
 
 For an existing Neon database, set `NEON_DATABASE_URL` in the local `.env`
@@ -28,7 +28,7 @@ and run the sync below. It updates matching rows and removes the old Q1 2026
 results when the flag is supplied.
 
 ```powershell
-& .\Pipeline\venv\Scripts\python.exe .\Pipeline\sync_results_to_neon.py --remove-q1-2026
+& .\Pipeline\venv\Scripts\python.exe .\Pipeline\analytics\sync_results_to_neon.py --remove-q1-2026
 ```
 
 Keep database connection strings private.
@@ -36,6 +36,6 @@ Keep database connection strings private.
 ## Recalculate
 
 ```powershell
-& .\Pipeline\venv\Scripts\python.exe .\Pipeline\publish_recent.py
-& .\Pipeline\venv\Scripts\python.exe .\Pipeline\export_results.py
+& .\Pipeline\venv\Scripts\python.exe .\Pipeline\analytics\publish_recent.py
+& .\Pipeline\venv\Scripts\python.exe .\Pipeline\analytics\export_results.py
 ```
