@@ -8,6 +8,11 @@ The December and Q4 results end at 2026-12-23 19:00 UTC (exclusive).
    `Pipeline/crypto_results_q4_2026.sql.gz` from the local workspace. Decompress it
    and import it with PostgreSQL's `psql` using `ON_ERROR_STOP=1`. The export
    is excluded from the deployment branch.
+   For an existing Neon database, set `NEON_DATABASE_URL` in the local
+   workspace's `.env` and run
+   `Pipeline/venv/Scripts/python.exe Pipeline/sync_results_to_neon.py` from
+   the project root. This upserts the two analytics tables and leaves candle
+   data and unrelated tables untouched.
 2. Deploy the FastAPI service on Render using `render.yaml`. Set
    `RESULTS_DATABASE_URL` to the Neon connection string with SSL enabled.
    Set `CORS_ORIGINS` to a JSON list containing the Vercel site origin.

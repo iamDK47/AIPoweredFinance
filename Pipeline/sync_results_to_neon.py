@@ -1,0 +1,69 @@
+"""Copy compact analytics to an existing Neon database without copying candles.
+
+Set NEON_DATABASE_URL in the local .env file before running.
+Existing rows with the same period and asset keys are updated.
+"""
+import os
+import tempfile
+import argparse
+
+import psycopg2
+
+from hourly_backfill import connect, setup_results, RESULTS
+
+TABLES = {
+    "asset_metrics": (
+        ["period", "ticker", "start_utc", "end_utc", "candle_count", "return_count",
+         "return_pct", "hourly_volatility_pct", "annual_volatility_pct",
+         "max_drawdown_pct", "quote_volume", "btc_correlation", "btc_beta"],
+        ["period", "ticker"],
+    ),
+    "pair_metrics": (
+        ["period", "ticker_a", "ticker_b", "observations", "correlation", "covariance"],
+        ["period", "ticker_a", "ticker_b"],
+    ),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true", help="Roll back row updates after validation")
+    args = parser.parse_args()
+    url = os.getenv("NEON_DATABASE_URL")
+    if not url:
+        raise SystemExit("Set NEON_DATABASE_URL in the local .env file first.")
+    source = connect(RESULTS)
+    target = psycopg2.connect(url, connect_timeout=15)
+    try:
+        setup_results(target)
+        with source.cursor() as src, target.cursor() as dst:
+            for table, (columns, keys) in TABLES.items():
+                names = ", ".join(columns)
+                key_names = ", ".join(keys)
+                updates = ", ".join(f"{c}=EXCLUDED.{c}" for c in columns if c not in keys)
+                stage = f"stage_{table}"
+                dst.execute(f"CREATE TEMP TABLE {stage} (LIKE public.{table}) ON COMMIT DROP")
+                with tempfile.TemporaryFile(mode="w+b") as data:
+                    src.copy_expert(f"COPY (SELECT {names} FROM public.{table}) TO STDOUT", data)
+                    data.seek(0)
+                    dst.copy_expert(f"COPY {stage} ({names}) FROM STDIN", data)
+                dst.execute(f"""INSERT INTO public.{table} ({names})
+                    SELECT {names} FROM {stage} WHERE true
+                    ON CONFLICT ({key_names}) DO UPDATE SET {updates}""")
+                print(f"Prepared {dst.rowcount:,} rows for {table}")
+        if args.dry_run:
+            target.rollback()
+            print("Dry run complete. Row updates rolled back.")
+        else:
+            target.commit()
+            print("Results sync committed.")
+    except Exception:
+        target.rollback()
+        raise
+    finally:
+        target.close()
+        source.close()
+
+
+if __name__ == "__main__":
+    main()
