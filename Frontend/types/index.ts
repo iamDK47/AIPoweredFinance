@@ -38,6 +38,8 @@ export interface CorrelationMatrix {
 
 export interface AssetMetrics {
   ticker: string;
+  start_utc: string;
+  end_utc: string;
   candle_count: number;
   return_count: number;
   return_pct: number | null;

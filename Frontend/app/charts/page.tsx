@@ -12,13 +12,13 @@ function number(value: number | null | undefined, suffix = "") {
 }
 
 function periodName(period: string) {
-  if (period.endsWith("Q1")) return `Q1 ${period.slice(0, 4)}`;
+  if (period.includes("Q")) return `${period.slice(-2)} ${period.slice(0, 4)}`;
   return new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(`${period}-01T00:00:00Z`));
 }
 
 export default function ChartsPage() {
-  const [period, setPeriod] = useState("2026-Q1");
+  const [period, setPeriod] = useState("2026-Q4");
   const [ticker, setTicker] = useState("BTCUSDT");
   const [data, setData] = useState<ResultsDashboard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,10 @@ export default function ChartsPage() {
     getResults(period, ticker).then(result => {
       if (!controller.cancelled) setData(result);
     }).catch(() => {
-      if (!controller.cancelled) setError("Results could not be loaded. Please try again shortly.");
+      if (!controller.cancelled) {
+        setData(null);
+        setError("Results could not be loaded. Please try again shortly.");
+      }
     }).finally(() => {
       if (!controller.cancelled) setLoading(false);
     });
@@ -50,8 +53,9 @@ export default function ChartsPage() {
     return row?.hourly_volatility_pct == null ? [] : [{ date: month, volatility: row.hourly_volatility_pct }];
   }), [data]);
   const asset = data?.assets.find(item => item.ticker === data.selected);
-  const periods = [...(data?.periods ?? ["2026-Q1", "2026-01", "2026-02", "2026-03"])]
-    .sort((a, b) => Number(b.endsWith("Q1")) - Number(a.endsWith("Q1")) || a.localeCompare(b));
+  const periods = [...(data?.periods ?? ["2026-Q4", "2026-12", "2026-11", "2026-10"])]
+    .sort((a, b) => b.slice(0, 4).localeCompare(a.slice(0, 4)) ||
+      Number(b.includes("Q")) - Number(a.includes("Q")) || b.localeCompare(a));
 
   return <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <div className="flex flex-wrap items-end justify-between gap-5">
@@ -62,7 +66,7 @@ export default function ChartsPage() {
       </div>
       <div className="flex flex-wrap gap-3">
         <label className="text-sm text-muted">Period
-          <select value={period} onChange={e => setPeriod(e.target.value)}
+          <select value={period} onChange={e => { setPeriod(e.target.value); setTicker("BTCUSDT"); }}
             className="mt-1 block rounded-md border border-line bg-surface px-3 py-2 text-foreground">
             {periods.map(p => <option key={p} value={p}>{periodName(p)}</option>)}
           </select>
@@ -108,7 +112,7 @@ export default function ChartsPage() {
           <div className="mt-4"><CorrelationHeatmap matrix={{ tickers: data.comparison, values: data.correlation }} /></div>
         </section>
       </div>
-      <p className="text-xs text-muted">{data.selected} · {asset.candle_count.toLocaleString()} candles · {asset.return_count.toLocaleString()} hourly returns. Missing observations are excluded.</p>
+      <p className="text-xs text-muted">{data.selected} · {asset.candle_count.toLocaleString()} candles · {asset.return_count.toLocaleString()} hourly returns. Through {asset.end_utc.replace("T", " ").slice(0, 16)} UTC (exclusive). Missing observations are excluded.</p>
     </div>}
   </div>;
 }

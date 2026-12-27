@@ -9,7 +9,7 @@ router = APIRouter(prefix="/results", tags=["results"])
 
 @router.get("/dashboard")
 def dashboard(
-    period: str = Query("2026-Q1", pattern=r"^\d{4}-(0[1-3]|Q1)$"),
+    period: str = Query("2026-Q4", pattern=r"^\d{4}-(0[1-9]|1[0-2]|Q[1-4])$"),
     ticker: str | None = Query(None, max_length=64),
     connection=Depends(get_results_db),
 ):
@@ -18,7 +18,7 @@ def dashboard(
         periods = [row["period"] for row in cur.fetchall()]
         if period not in periods:
             raise HTTPException(status_code=404, detail="Period not found")
-        cur.execute("""SELECT ticker, candle_count, return_count, return_pct,
+        cur.execute("""SELECT ticker, start_utc, end_utc, candle_count, return_count, return_pct,
             hourly_volatility_pct, annual_volatility_pct, max_drawdown_pct,
             quote_volume, btc_correlation, btc_beta
             FROM asset_metrics WHERE period=%s
@@ -35,7 +35,8 @@ def dashboard(
         comparison = symbols[:8]
         if selected not in comparison:
             comparison[-1] = selected
-        months = [f"{period[:4]}-{month:02}" for month in (1, 2, 3)]
+        quarter = int(period[-1]) if "Q" in period else (int(period[-2:]) - 1) // 3 + 1
+        months = [f"{period[:4]}-{month:02}" for month in range(quarter * 3 - 2, quarter * 3 + 1)]
         cur.execute("""SELECT period, ticker, return_pct, hourly_volatility_pct
             FROM asset_metrics WHERE period = ANY(%s) AND ticker = ANY(%s)""",
             (months, comparison))

@@ -1,10 +1,11 @@
 # Deploy the results dashboard
 
 The dashboard reads `asset_metrics` and `pair_metrics` from the compact
-results database. It displays historical January–March 2026 analytics.
+results database. It includes January–March and October–December 2026.
+The December and Q4 results end at 2026-12-23 19:00 UTC (exclusive).
 
 1. Create an empty Neon PostgreSQL database and import
-   `Pipeline/crypto_results_2026.sql.gz` from the local workspace. Decompress it
+   `Pipeline/crypto_results_q4_2026.sql.gz` from the local workspace. Decompress it
    and import it with PostgreSQL's `psql` using `ON_ERROR_STOP=1`. The export
    is excluded from the deployment branch.
 2. Deploy the FastAPI service on Render using `render.yaml`. Set
